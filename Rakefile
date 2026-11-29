@@ -8,4 +8,9 @@ Rake::TestTask.new(:test) do |t|
   t.warning = true
 end
 
+desc "Run the viewer's JavaScript tests with Node"
+task :viewer do
+  sh "node", "--test", *FileList["test/viewer/*.test.js"]
+end
+
 task default: :test

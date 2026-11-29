@@ -8,9 +8,8 @@ line a block runs, with the local variables at that moment, the calls, the retur
 the exception that ended it, so you can step to the moment things went wrong instead of
 sprinkling `puts` and running it again.
 
-> **Status:** early development. The recorder and the trace format work today; the
-> self-contained HTML viewer, the `moviola` command and the RSpec/Minitest integration are
-> next.
+> **Status:** early development. The recorder, the trace format and the HTML viewer work
+> today; the `moviola` command and the RSpec/Minitest integration are next.
 
 ## Why
 
@@ -19,8 +18,9 @@ sprinkling `puts` and running it again.
   recorded, so a trace reads like your source, not like Rails internals.
 - **Safe to point at anything.** Values are truncated, a broken `#inspect` becomes a
   placeholder, other threads are left alone, and a step limit keeps big programs in check.
-- **Shareable.** A recording is one JSON document (soon: one HTML file) with paths relative
-  to the project, ready to attach to a bug report or upload from CI.
+- **Shareable.** A recording is one self-contained HTML file (or one JSON document) with
+  paths relative to the project, ready to attach to a bug report or upload from CI. It opens
+  offline in any browser and loads nothing from the network.
 
 ## Usage
 
@@ -52,11 +52,43 @@ right after the steps that caused it.
 
 The JSON format is documented in [docs/format.md](docs/format.md).
 
+## The viewer
+
+```ruby
+Moviola::HTML.write(trace, "tmp/checkout.html")   # => "tmp/checkout.html"
+html = Moviola::HTML.render(trace, title: "Checkout with a kiwi")
+```
+
+Open the file in a browser. A failed recording starts at the line that raised; from there you
+can walk backwards to see how the program got there.
+
+- **Source** with the current line highlighted, the lines that ran marked in the gutter and the
+  return value or exception shown next to the line that produced it.
+- **Locals** before the line runs: new and changed values are highlighted, variables not
+  assigned yet are dimmed.
+- **Call stack**: click a frame to jump to where it was at that moment.
+- **Timeline** of the call depth across the whole recording, with exceptions in red: click or
+  drag to jump.
+- The address bar follows the step (`checkout.html#42`), so a link can point at a moment.
+
+| key              | action                                   |
+|------------------|------------------------------------------|
+| `→` / `L`        | next step                                |
+| `←` / `H`        | previous step                            |
+| `↓` / `N`        | step over calls                          |
+| `↑` / `Shift+N`  | back over calls                          |
+| `O`              | step out to the caller                   |
+| `Shift+O`        | back to the line that made the call      |
+| `E`              | go to the exception                      |
+| `Home` / `End`   | first / last step                        |
+| `Space`          | play / pause                             |
+| click a line no. | next time that line runs (`Shift`: previous) |
+
 ## Roadmap
 
 - [x] Recorder: calls, lines, returns, raises, locals, frames
 - [x] Versioned JSON trace format
-- [ ] Self-contained HTML viewer: timeline, step back/forward/over/out, locals diff
+- [x] Self-contained HTML viewer: timeline, step back/forward/over/out, locals diff
 - [ ] `moviola run script.rb` command
 - [ ] Record failing tests automatically in RSpec and Minitest, save them as CI artifacts
 
@@ -64,7 +96,8 @@ The JSON format is documented in [docs/format.md](docs/format.md).
 
 ```sh
 bundle install
-bundle exec rake test
+bundle exec rake test     # Ruby tests
+rake viewer               # viewer tests, needs Node 18+
 ```
 
 Requires Ruby 3.2 or newer.
