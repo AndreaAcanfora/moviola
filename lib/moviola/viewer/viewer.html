@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<meta name="generator" content="moviola {{version}}">
+<title>{{title}}</title>
+<style>
+{{style}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">{{title}}</h1>
+  <p id="meta"></p>
+  <button type="button" id="help-button" title="Keyboard shortcuts (?)">?</button>
+</header>
+<main>
+  <section id="source" aria-label="Source">
+    <nav id="files" aria-label="Recorded files"></nav>
+    <div id="code" tabindex="-1"></div>
+  </section>
+  <aside>
+    <section id="step" aria-live="polite"></section>
+    <section>
+      <h2>Locals</h2>
+      <table id="locals"><tbody></tbody></table>
+    </section>
+    <section>
+      <h2>Call stack</h2>
+      <ol id="stack"></ol>
+    </section>
+    <section id="error" hidden>
+      <h2>Exception</h2>
+      <p id="error-message"></p>
+      <button type="button" id="error-jump">Go to the raise</button>
+      <ol id="error-backtrace"></ol>
+    </section>
+  </aside>
+</main>
+<footer>
+  <div id="controls">
+    <button type="button" data-action="first" title="First step (Home)">⏮</button>
+    <button type="button" data-action="backOut" title="Back out to the caller (Shift+O)">⤴</button>
+    <button type="button" data-action="backOver" title="Back over (↑ / Shift+N)">↑</button>
+    <button type="button" data-action="prev" title="Previous step (←)">←</button>
+    <button type="button" data-action="play" id="play" title="Play / pause (Space)">▶</button>
+    <button type="button" data-action="next" title="Next step (→)">→</button>
+    <button type="button" data-action="stepOver" title="Step over (↓ / N)">↓</button>
+    <button type="button" data-action="stepOut" title="Step out to the caller (O)">⤵</button>
+    <button type="button" data-action="last" title="Last step (End)">⏭</button>
+    <input type="range" id="slider" min="0" max="0" value="0" aria-label="Step">
+    <output id="position"></output>
+  </div>
+  <canvas id="timeline" height="36" aria-label="Call depth over time; click to jump"></canvas>
+</footer>
+<dialog id="help">
+  <h2>Keyboard</h2>
+  <dl>
+    <dt>→ or L</dt><dd>next step</dd>
+    <dt>← or H</dt><dd>previous step</dd>
+    <dt>↓ or N</dt><dd>step over calls</dd>
+    <dt>↑ or Shift+N</dt><dd>back over calls</dd>
+    <dt>O</dt><dd>step out to the caller</dd>
+    <dt>Shift+O</dt><dd>back to the line that made the call</dd>
+    <dt>E</dt><dd>go to the exception</dd>
+    <dt>Home / End</dt><dd>first / last step</dd>
+    <dt>Space</dt><dd>play / pause</dd>
+    <dt>click a line number</dt><dd>next time it runs (Shift: previous)</dd>
+  </dl>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<script type="application/json" id="moviola-trace">{{trace}}</script>
+<script>
+{{script}}
+</script>
+</body>
+</html>
