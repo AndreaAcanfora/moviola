@@ -45,6 +45,7 @@ module Moviola
       @stack = []
       @truncated = false
       @busy = false
+      @unwinding = false
       @thread = Thread.current
     end
 
@@ -80,13 +81,16 @@ module Moviola
         add(tp, :call, locals(tp))
       when :line
         current_frame(tp)
+        @unwinding = false
         add(tp, :line, locals(tp))
       when :return, :b_return
         current_frame(tp)
-        add(tp, :return, locals(tp), @inspector.call(tp.return_value))
+        # A frame left by an exception has no return value to show.
+        add(tp, :return, locals(tp), @unwinding ? nil : @inspector.call(tp.return_value))
         @stack.pop
       when :raise
         current_frame(tp)
+        @unwinding = true
         add(tp, :raise, nil, describe(tp.raised_exception))
       end
     end

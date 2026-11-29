@@ -62,6 +62,15 @@ class RecorderTest < Minitest::Test
     assert_match(/\AKeyError: key not found: "kiwi"/, raised.value)
   end
 
+  def test_frames_left_by_an_exception_have_no_return_value
+    store = shop
+    trace = Moviola.record { store.total(%w[kiwi]) }
+
+    returns = trace.events.select { |e| e.type == :return && e.path == SHOP }
+    assert_equal ["Shop#price", "block in Shop#total", "Shop#total"], returns.map { |e| frame(trace, e).label }
+    assert(returns.all? { |e| e.value.nil? })
+  end
+
   def test_the_stack_unwinds_when_an_exception_is_rescued_higher_up
     trace = Moviola.record { shop.safe_total(%w[kiwi]) }
 
