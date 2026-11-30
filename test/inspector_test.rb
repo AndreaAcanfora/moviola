@@ -37,6 +37,29 @@ class InspectorTest < Minitest::Test
     assert_predicate out, :valid_encoding?
   end
 
+  def test_collections_read_exactly_like_inspect_up_to_the_cut
+    cyclic = [1]
+    cyclic << cyclic
+    nested = { "a" => [1, { b: "x" }], :"odd key" => nil, 2 => 3.5 }
+    values = [[], {}, nested, cyclic, [nested, ["é", :c]], (1..50).to_a, { list: (1..80).to_a }, "y" * 300,
+              ["z" * 300, 1]]
+    values.each do |value|
+      [5, 20, 200, 2000].each do |limit|
+        assert_equal Moviola::Inspector.new(limit: limit).text(value.inspect), inspector(limit).call(value),
+                     "#{value.inspect[0, 40]} at limit #{limit}"
+      end
+    end
+  end
+
+  def test_a_huge_collection_is_not_inspected_whole
+    item = Class.new { def inspect = (@seen = true) && "item" }
+    items = Array.new(1000) { item.new }
+    out = inspector.call({ items: items })
+
+    assert_equal 20, out.length
+    assert_operator items.count { |i| i.instance_variable_get(:@seen) }, :<, 10
+  end
+
   def test_rejects_a_non_positive_limit
     assert_raises(ArgumentError) { Moviola::Inspector.new(limit: 0) }
   end
