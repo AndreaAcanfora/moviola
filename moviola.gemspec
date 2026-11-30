@@ -21,6 +21,6 @@ Gem::Specification.new do |spec|
 
   spec.files = Dir["lib/**/*", "exe/*", "README.md", "LICENSE"]
   spec.bindir = "exe"
-  spec.executables = []
+  spec.executables = ["moviola"]
   spec.require_paths = ["lib"]
 end
