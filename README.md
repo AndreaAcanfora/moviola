@@ -8,8 +8,8 @@ line a block runs, with the local variables at that moment, the calls, the retur
 the exception that ended it, so you can step to the moment things went wrong instead of
 sprinkling `puts` and running it again.
 
-> **Status:** early development. The recorder, the trace format and the HTML viewer work
-> today; the `moviola` command and the RSpec/Minitest integration are next.
+> **Status:** early development. The recorder, the trace format, the HTML viewer and the
+> `moviola` command work today; the RSpec/Minitest integration is next.
 
 ## Why
 
@@ -23,6 +23,33 @@ sprinkling `puts` and running it again.
   offline in any browser and loads nothing from the network.
 
 ## Usage
+
+### From the command line
+
+```sh
+moviola run checkout.rb --coupon KIWI     # records the script, writes tmp/moviola/checkout.html
+moviola checkout.rb                       # "run" is optional
+moviola -e 'Checkout.new(cart).total' -r ./lib/checkout
+moviola -o tmp/checkout.json checkout.rb  # JSON instead of HTML
+```
+
+The script runs as it would with `ruby checkout.rb ...`: same `ARGV`, `$0` and output. The
+command prints where the recording went and exits with the script's status (1 if it raised).
+Options go before the script; everything after it belongs to the script.
+
+| option              | meaning                                                          |
+|---------------------|------------------------------------------------------------------|
+| `-e CODE`           | record CODE instead of a script                                  |
+| `-o`, `--out PATH`  | where to write; `.json` writes the trace, anything else the viewer (default `tmp/moviola/SCRIPT.html`) |
+| `--include DIR`     | record files under DIR (repeatable; default: current directory)  |
+| `--exclude DIR`     | skip files under DIR even inside `--include` (repeatable)        |
+| `--max-events N`    | stop recording after N steps (default 100000)                    |
+| `--max-inspect N`   | keep at most N characters of each value (default 200)            |
+| `--title TEXT`      | title of the HTML page                                           |
+| `-I DIR`, `-r LIB`  | like ruby's: load path and libraries required before recording   |
+| `-q`, `--quiet`     | print nothing                                                    |
+
+### From Ruby
 
 ```ruby
 require "moviola"
@@ -69,7 +96,13 @@ can walk backwards to see how the program got there.
 - **Call stack**: click a frame to jump to where it was at that moment.
 - **Timeline** of the call depth across the whole recording, with exceptions in red: click or
   drag to jump.
+- **Find** when a variable took a value: type `total` (any new value) or `total = 42` (a value
+  containing `42`) under the locals, Enter for the next time, Shift+Enter for the previous.
+  Click a local to go back to the step where it took its current value, following it through
+  blocks and method arguments to where it was assigned.
 - The address bar follows the step (`checkout.html#42`), so a link can point at a moment.
+- The recording is stored gzipped inside the page (a 15,000-step trace takes about 200 KB);
+  `Moviola::HTML.render(trace, compress: false)` keeps it as plain JSON.
 
 | key              | action                                   |
 |------------------|------------------------------------------|
@@ -82,6 +115,7 @@ can walk backwards to see how the program got there.
 | `E`              | go to the exception                      |
 | `Home` / `End`   | first / last step                        |
 | `Space`          | play / pause                             |
+| `/`              | find when a variable took a value        |
 | click a line no. | next time that line runs (`Shift`: previous) |
 
 ## Roadmap
@@ -89,7 +123,8 @@ can walk backwards to see how the program got there.
 - [x] Recorder: calls, lines, returns, raises, locals, frames
 - [x] Versioned JSON trace format
 - [x] Self-contained HTML viewer: timeline, step back/forward/over/out, locals diff
-- [ ] `moviola run script.rb` command
+- [x] `moviola run script.rb` and `moviola -e` command
+- [x] Find when a variable took a value
 - [ ] Record failing tests automatically in RSpec and Minitest, save them as CI artifacts
 
 ## Development

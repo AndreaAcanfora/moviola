@@ -61,3 +61,10 @@ count: a gem in between is skipped). `receiver` is the inspected `self`.
 All inspected values are strings truncated to `max_inspect` characters (an
 ellipsis `…` marks the cut). Values whose `#inspect` raises are written as
 `#<Klass (#inspect raised SomeError)>`.
+
+## Inside the HTML viewer
+
+`Moviola::HTML` stores the same document in
+`<script id="moviola-trace" data-encoding="...">`: with `gzip+base64` (the
+default) it is the gzipped JSON in base64, with `json` it is the JSON itself,
+every `<` written as `\u003c`.
