@@ -6,9 +6,10 @@ require "time"
 module Moviola
   # The exception that escaped the recorded block.
   ErrorInfo = Data.define(:klass, :message, :backtrace) do
-    def self.from(exception, filter)
+    def self.from(exception, filter, sources = {})
       backtrace = (exception.backtrace || []).select do |entry|
-        filter.record?(entry[/\A(.+?):\d+:/, 1])
+        path = entry[/\A(.+?):\d+:/, 1]
+        sources.key?(path) || filter.record?(path)
       end
       new(klass: exception.class.name.to_s, message: exception.message.to_s, backtrace: backtrace)
     end
@@ -33,7 +34,7 @@ module Moviola
       @truncated = truncated
       @started_at = started_at
       @duration = duration
-      @sources = sources
+      @known_sources = sources || {}
     end
 
     def truncated?
@@ -50,9 +51,10 @@ module Moviola
     end
 
     # path => source text, read once from disk the first time it's needed
-    # (nil for files that no longer exist).
+    # (nil for files that no longer exist). Text passed as +sources+ to
+    # ::new wins over the disk.
     def sources
-      @sources ||= paths.to_h { |path| [path, read_source(path)] }.freeze
+      @sources ||= paths.to_h { |path| [path, @known_sources.fetch(path) { read_source(path) }] }.freeze
     end
 
     # A plain Hash in the "moviola/1" format. Paths are written relative to

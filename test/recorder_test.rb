@@ -146,6 +146,20 @@ class RecorderTest < Minitest::Test
     assert_equal shop_lines.call(first), shop_lines.call(second)
   end
 
+  def test_records_code_given_as_a_string_with_its_source
+    path = File.join(Dir.pwd, "-e")
+    code = "x = 1\ny = x + 1\nraise ArgumentError, \"y is \#{y}\"\n"
+    recorder = Moviola::Recorder.new(filter: Moviola::PathFilter.new(include: ["/nowhere"]),
+                                     sources: { path => code })
+    trace = recorder.record { eval(code, TOPLEVEL_BINDING.dup, path, 1) } # rubocop:disable Security/Eval
+
+    assert_equal [1, 2, 3], trace.events.select { |e| e.type == :line }.map(&:line)
+    assert_equal({ path => code }, trace.sources)
+    assert_equal "y is 2", trace.error.message
+    assert_match(/\A#{Regexp.escape(path)}:3:/, trace.error.backtrace.first)
+    assert_equal "-e", trace.to_h["files"][0]["path"]
+  end
+
   private
 
   def frame(trace, event)

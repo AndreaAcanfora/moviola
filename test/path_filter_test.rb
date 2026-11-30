@@ -19,11 +19,12 @@ class PathFilterTest < Minitest::Test
     assert filter.record?("/app/lib.rb")
   end
 
-  def test_skips_internal_and_eval_code
+  def test_skips_internal_eval_and_command_line_code
     filter = Moviola::PathFilter.new(include: ["/"])
     refute filter.record?("<internal:kernel>")
     refute filter.record?("(eval)")
     refute filter.record?("(eval at /app/x.rb:3)")
+    refute filter.record?("-e")
     refute filter.record?(nil)
   end
 

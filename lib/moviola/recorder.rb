@@ -11,10 +11,14 @@ module Moviola
     EVENTS = %i[call b_call return b_return line raise].freeze
     DEFAULT_MAX_EVENTS = 100_000
 
-    def initialize(filter: PathFilter.new, inspector: Inspector.new, max_events: DEFAULT_MAX_EVENTS)
+    # +sources+ maps absolute paths to source text for code that has no file
+    # on disk, such as a string run with eval: those paths are always
+    # recorded, and the trace shows the given text for them.
+    def initialize(filter: PathFilter.new, inspector: Inspector.new, max_events: DEFAULT_MAX_EVENTS, sources: {})
       raise ArgumentError, "max_events must be positive" unless max_events.positive?
 
       @filter = filter
+      @sources = sources.freeze
       @inspector = inspector
       @max_events = max_events
     end
@@ -32,8 +36,8 @@ module Moviola
 
       Trace.new(
         events: @events, frames: @frames, result: error ? nil : @inspector.call(result),
-        error: error && ErrorInfo.from(error, @filter), truncated: @truncated,
-        started_at: started_at, duration: duration
+        error: error && ErrorInfo.from(error, @filter, @sources), truncated: @truncated,
+        started_at: started_at, duration: duration, sources: @sources
       )
     end
 
@@ -64,7 +68,7 @@ module Moviola
 
     def handle(tp)
       return if @busy || !Thread.current.equal?(@thread)
-      return unless @filter.record?(tp.path)
+      return unless @sources.key?(tp.path) || @filter.record?(tp.path)
 
       @busy = true
       begin

@@ -25,8 +25,11 @@ module Moviola
 
     private
 
+    # Code with no file behind it ("ruby -e", eval without a file name) is
+    # skipped: there would be no source to show.
     def decide(path)
-      return false if path.start_with?("<internal:") || path == "(eval)" || path.start_with?("(eval at ")
+      return false if path == "-e" || path.start_with?("<internal:") || path == "(eval)" ||
+                      path.start_with?("(eval at ")
 
       absolute = File.expand_path(path)
       return false if @exclude.any? { |dir| absolute.start_with?(dir) }
