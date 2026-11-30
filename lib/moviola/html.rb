@@ -2,6 +2,7 @@
 
 require "json"
 require "fileutils"
+require "zlib"
 
 module Moviola
   # Turns a Trace into a single self-contained HTML file: the viewer's
@@ -18,14 +19,20 @@ module Moviola
 
     # The viewer page as a String. +root+ is passed to Trace#to_h, so paths
     # inside it are written relative; +title+ defaults to a summary of how
-    # the recording ended.
-    def render(trace, root: Dir.pwd, title: nil)
+    # the recording ended. With +compress+ the recording is stored gzipped
+    # (locals repeat a lot from step to step: a trace often shrinks 20 to 40
+    # times) and the viewer inflates it with the browser's
+    # DecompressionStream; without it, it's plain JSON.
+    def render(trace, root: Dir.pwd, title: nil, compress: true)
+      data = trace.to_h(root: root)
       parts = {
         "title" => escape(title || default_title(trace)),
         "version" => VERSION,
         "style" => asset("viewer.css"),
         "script" => SCRIPTS.map { |name| asset(name) }.join("\n"),
-        "trace" => embed(trace.to_h(root: root))
+        "type" => compress ? "application/octet-stream" : "application/json",
+        "encoding" => compress ? "gzip+base64" : "json",
+        "trace" => compress ? deflate(data) : embed(data)
       }
       # One pass over the template only: placeholders that happen to appear
       # in the recording are left alone.
@@ -44,6 +51,11 @@ module Moviola
     # source and values contain. JSON.parse reads "<" back as "<".
     def embed(hash)
       JSON.generate(hash).gsub("<", "\\u003c")
+    end
+
+    # Gzipped JSON in base64: no "<" or "&" can appear in it.
+    def deflate(hash)
+      [Zlib.gzip(JSON.generate(hash), level: Zlib::BEST_COMPRESSION)].pack("m0")
     end
 
     def escape(text)

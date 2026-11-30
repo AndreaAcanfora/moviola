@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "tmpdir"
+require "zlib"
 require_relative "fixtures/shop"
 
 class HTMLTest < Minitest::Test
@@ -12,10 +13,21 @@ class HTMLTest < Minitest::Test
     Moviola.record(include: [FIXTURES]) { Shop.new("apple" => 3).total(%w[apple kiwi]) }
   end
 
+  # The recording inside a page, decoded the way the viewer does it.
   def embedded(html)
-    json = html[%r{<script type="application/json" id="moviola-trace">(.*?)</script>}m, 1]
-    refute_nil json, "the trace should be embedded in the page"
-    JSON.parse(json)
+    type, encoding, text = html.match(%r{<script type="([^"]+)" id="moviola-trace" data-encoding="([^"]+)">(.*?)</script>}m)
+                               &.captures
+    refute_nil text, "the trace should be embedded in the page"
+    case encoding
+    when "json"
+      assert_equal "application/json", type
+      JSON.parse(text)
+    when "gzip+base64"
+      assert_equal "application/octet-stream", type
+      JSON.parse(Zlib.gunzip(text.unpack1("m0")))
+    else
+      flunk "unknown encoding #{encoding}"
+    end
   end
 
   def test_embeds_the_trace_in_the_documented_format
@@ -45,7 +57,7 @@ class HTMLTest < Minitest::Test
       result: "{{script}}", error: nil, truncated: false, started_at: Time.now, duration: 0.0,
       sources: { "/x/evil.rb" => "s = \"</script>\" # {{trace}} \\0 \\1" }
     )
-    html = Moviola::HTML.render(trace, root: "/x")
+    html = Moviola::HTML.render(trace, root: "/x", compress: false)
 
     assert_equal 2, html.scan("</script>").size
     refute_includes html, "<!--"
@@ -53,6 +65,17 @@ class HTMLTest < Minitest::Test
     assert_equal "{{script}}", data["result"]
     assert_equal "s = \"</script>\" # {{trace}} \\0 \\1", data["files"][0]["source"]
     assert_equal "\"</script><script>alert(1)</script><!--\"", data["events"][0]["locals"]["s"]
+  end
+
+  def test_compresses_the_recording_unless_asked_not_to
+    trace = Moviola.record(include: [FIXTURES]) { 50.times { Shop.new("apple" => 3).total(%w[apple apple]) } }
+    compressed = Moviola::HTML.render(trace, root: ROOT)
+    plain = Moviola::HTML.render(trace, root: ROOT, compress: false)
+
+    assert_includes compressed, 'data-encoding="gzip+base64"'
+    assert_includes plain, 'data-encoding="json"'
+    assert_equal embedded(plain), embedded(compressed)
+    assert_operator compressed.bytesize, :<, plain.bytesize
   end
 
   def test_title_describes_how_the_recording_ended

@@ -2,7 +2,8 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { Model, highlight } = require("../../lib/moviola/viewer/model.js");
+const zlib = require("node:zlib");
+const { Model, highlight, decodeTrace } = require("../../lib/moviola/viewer/model.js");
 
 // Shaped like a recording of test/fixtures/shop.rb: total -> block -> price,
 // where the second price call raises KeyError.
@@ -129,4 +130,17 @@ test("highlight marks Ruby tokens and escapes HTML", () => {
   assert.doesNotMatch(highlight("x = \"</script><img src=x>\""), /<img|<\/script>/);
   assert.match(highlight("@prices.fetch(:a, 10)"), /<span class="tv">@prices<\/span>.*<span class="ty">:a<\/span>.*<span class="tn">10<\/span>/);
   assert.match(highlight("x = 'a # b'"), /<span class="ts">&#39;a # b&#39;<\/span>/);
+});
+
+test("decodeTrace reads plain and gzipped recordings", async () => {
+  const trace = { format: "moviola/1", events: [{ type: "line", locals: { s: "\"é <\"" } }] };
+  const json = JSON.stringify(trace);
+  const packed = zlib.gzipSync(json).toString("base64");
+
+  assert.deepEqual(await decodeTrace(json, "json"), trace);
+  assert.deepEqual(await decodeTrace(json, null), trace);
+  assert.deepEqual(await decodeTrace(packed, "gzip+base64"), trace);
+  assert.deepEqual(await decodeTrace(packed.replace(/(.{10})/g, "$1\n"), "gzip+base64"), trace);
+  await assert.rejects(decodeTrace(json, "brotli"), /unknown trace encoding/);
+  await assert.rejects(decodeTrace("{", "json"));
 });
