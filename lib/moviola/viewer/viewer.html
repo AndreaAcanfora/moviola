@@ -26,6 +26,14 @@
     <section>
       <h2>Locals</h2>
       <table id="locals"><tbody></tbody></table>
+      <form id="find" role="search">
+        <input type="search" id="find-input" placeholder="When did… e.g. sum = 3" autocomplete="off" spellcheck="false"
+               aria-label="Find the step where a variable took a value (Enter: next, Shift+Enter: previous)"
+               title="variable, or variable = part of its value. Enter: next, Shift+Enter: previous">
+        <button type="button" data-find="-1" title="Previous time (Shift+Enter)">◀</button>
+        <button type="submit" data-find="1" title="Next time (Enter)">▶</button>
+      </form>
+      <p id="find-status" aria-live="polite"></p>
     </section>
     <section>
       <h2>Call stack</h2>
@@ -68,6 +76,8 @@
     <dt>Home / End</dt><dd>first / last step</dd>
     <dt>Space</dt><dd>play / pause</dd>
     <dt>click a line number</dt><dd>next time it runs (Shift: previous)</dd>
+    <dt>/</dt><dd>find when a variable took a value</dd>
+    <dt>click a local</dt><dd>go to where it took its current value</dd>
   </dl>
   <form method="dialog"><button>Close</button></form>
 </dialog>

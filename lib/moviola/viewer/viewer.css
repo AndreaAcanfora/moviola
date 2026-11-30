@@ -133,6 +133,12 @@ aside { overflow: auto; padding: .8rem 1rem; display: flex; flex-direction: colu
 #locals tr.changed td:last-child { color: var(--changed); font-weight: 600; }
 #locals tr.new td:last-child::after { content: " new"; font: 10px var(--sans); }
 #locals tr.changed td:last-child::after { content: " changed"; font: 10px var(--sans); font-weight: 400; }
+#locals tr[data-name] td:first-child { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 2px; }
+#find { display: flex; gap: .3rem; margin-top: .5rem; }
+#find input { flex: 1; min-width: 0; font: 12px var(--mono); padding: .25rem .4rem; color: inherit;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 4px; }
+#find button { padding: .1rem .45rem; }
+#find-status { margin: .3rem 0 0; min-height: 1em; font-size: 11px; color: var(--muted); }
 #locals .empty, #stack .empty { color: var(--muted); font-style: italic; }
 
 #stack, #error-backtrace { margin: 0; padding: 0; list-style: none; font: 12px var(--mono); }

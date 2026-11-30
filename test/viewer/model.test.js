@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const zlib = require("node:zlib");
-const { Model, highlight, decodeTrace } = require("../../lib/moviola/viewer/model.js");
+const { Model, highlight, decodeTrace, parseQuery } = require("../../lib/moviola/viewer/model.js");
 
 // Shaped like a recording of test/fixtures/shop.rb: total -> block -> price,
 // where the second price call raises KeyError.
@@ -101,6 +101,51 @@ test("locals are marked new, changed, unset or same", () => {
   assert.deepEqual(status(1), { items: "same", sum: "unset" });
   assert.deepEqual(status(2), { items: "same", sum: "changed" });
   assert.deepEqual(status(16), { items: "same", sum: "changed" });
+});
+
+test("findValue finds when a variable took a value", () => {
+  const m = new Model(trace());
+  assert.equal(m.findValue(0, "sum", null, 1), 2);   // the nil before the assignment does not count
+  assert.equal(m.findValue(2, "sum", null, 1), 16);
+  assert.equal(m.findValue(16, "sum", null, 1), -1);
+  assert.equal(m.findValue(0, "sum", "3", 1), 16);
+  assert.equal(m.findValue(0, "item", "kiwi", 1), 9);  // the block's argument
+  assert.equal(m.findValue(9, "item", "kiwi", 1), -1); // passed on to price: same value, not a new one
+  assert.equal(m.findValue(16, "item", "\"apple\"", -1, true), 3);
+  assert.equal(m.findValue(16, "item", "apple", -1, true), -1);
+  assert.equal(m.findValue(3, "item", null, -1), -1);
+  assert.equal(m.findValue(3, "item", null, 1), 9);
+  assert.equal(m.findValue(0, "nope", null, 1), -1);
+});
+
+test("findValue follows a value into blocks that see the outer locals", () => {
+  const t = trace();
+  // Two iterations of a block that reads and grows `acc` from the method.
+  t.events = [
+    { type: "line", file: 0, line: 2, frame: 0, depth: 1, locals: { acc: "[]" } },  // 0
+    { type: "call", file: 0, line: 3, frame: 1, depth: 2, locals: { acc: "[]" } },  // 1
+    { type: "line", file: 0, line: 4, frame: 1, depth: 2, locals: { acc: "[]" } },  // 2
+    { type: "call", file: 0, line: 3, frame: 3, depth: 2, locals: { acc: "[1]" } }, // 3
+    { type: "line", file: 0, line: 4, frame: 3, depth: 2, locals: { acc: "[1]" } }, // 4
+    { type: "line", file: 0, line: 5, frame: 0, depth: 1, locals: { acc: "[1, 2]" } } // 5
+  ];
+  const m = new Model(t);
+  assert.equal(m.findValue(5, "acc", "[1]", -1, true), 3);
+  assert.equal(m.findValue(4, "acc", null, -1), 3);
+  assert.equal(m.findValue(4, "acc", "[1]", -1, true), 3);
+  assert.equal(m.findValue(3, "acc", "[1]", -1, true), -1);
+  assert.equal(m.findValue(6, "acc", "[1, 2]", -1, true), 5);
+  assert.equal(m.findValue(6, "acc", "[]", -1, true), 0);
+});
+
+test("parseQuery reads a name and an optional value", () => {
+  assert.deepEqual(parseQuery("sum"), { name: "sum", value: null });
+  assert.deepEqual(parseQuery(" sum = 3 "), { name: "sum", value: "3" });
+  assert.deepEqual(parseQuery("item == \"a = b\""), { name: "item", value: "\"a = b\"" });
+  assert.deepEqual(parseQuery("sum: nil"), { name: "sum", value: "nil" });
+  assert.deepEqual(parseQuery("sum ="), { name: "sum", value: null });
+  assert.equal(parseQuery("3 = x"), null);
+  assert.equal(parseQuery(""), null);
 });
 
 test("a raise shows the locals of the step before it", () => {
