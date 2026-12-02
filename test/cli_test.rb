@@ -74,6 +74,13 @@ class CLITest < Minitest::Test
     assert_equal "KeyError", recording("shop.json")["error"]["class"]
   end
 
+  def test_options_can_follow_the_run_word
+    status, = moviola("run", "-q", "-o", "out/shop.json", "shop.rb", "pear")
+
+    assert_equal 0, status
+    assert(recording("out/shop.json")["events"].any? { |e| e["type"] == "return" && e["value"] == "5" })
+  end
+
   def test_records_code_given_with_e
     status, out, = moviola("-o", "e.json", "-e", "words = ARGV.map(&:upcase)\nputs words.join(' ')", "a", "b")
 

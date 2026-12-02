@@ -26,10 +26,12 @@ module Moviola
     # Runs the command with +argv+ and returns the exit status.
     def run(argv)
       argv = argv.dup
+      # "run" may come before the options or after them.
+      ran = argv.first == "run" && argv.shift
       options = parse(argv)
       return options if options.is_a?(Integer)
 
-      argv.shift if options.code.nil? && argv.first == "run"
+      argv.shift if !ran && options.code.nil? && argv.first == "run"
       script = options.code ? nil : argv.shift
       return usage_error("no script given (try 'moviola run script.rb' or 'moviola -e CODE')") unless script || options.code
       return usage_error("no such file: #{script}") if script && !File.file?(script)
@@ -56,7 +58,7 @@ module Moviola
 
     def parser(options)
       OptionParser.new do |o|
-        o.banner = "Usage: moviola [options] [run] SCRIPT [ARGS...]\n       moviola [options] -e CODE [ARGS...]"
+        o.banner = "Usage: moviola [run] [options] SCRIPT [ARGS...]\n       moviola [options] -e CODE [ARGS...]"
         o.separator ""
         o.separator "Records every line SCRIPT runs and writes a viewer you can scrub back and forth."
         o.separator ""
