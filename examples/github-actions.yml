@@ -1,0 +1,28 @@
+# Upload the recordings of failed tests as a build artifact.
+#
+# Copy the steps into your own workflow. With moviola/minitest or
+# moviola/rspec required by the test helper, every failed test leaves an
+# HTML viewer in tmp/moviola/; download the "moviola" artifact from the run's
+# summary page and open the files in a browser.
+name: Tests
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+      - run: bundle exec rake test        # or: bundle exec rspec
+      - name: Upload the recordings of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: moviola
+          path: tmp/moviola/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -8,8 +8,8 @@ line a block runs, with the local variables at that moment, the calls, the retur
 the exception that ended it, so you can step to the moment things went wrong instead of
 sprinkling `puts` and running it again.
 
-> **Status:** early development. The recorder, the trace format, the HTML viewer and the
-> `moviola` command work today; the RSpec/Minitest integration is next.
+> **Status:** early development. The recorder, the trace format, the HTML viewer, the
+> `moviola` command and the RSpec/Minitest integration work today; a first release is next.
 
 ## Why
 
@@ -79,6 +79,58 @@ right after the steps that caused it.
 
 The JSON format is documented in [docs/format.md](docs/format.md).
 
+### In your tests
+
+Require the integration for your framework and every test is recorded; the ones that fail
+are saved as viewers in `tmp/moviola/`, one file per test.
+
+```ruby
+# test/test_helper.rb
+require "minitest/autorun"
+require "moviola/minitest"
+```
+
+```ruby
+# spec/spec_helper.rb (or run `rspec -r moviola/rspec`)
+require "moviola/rspec"
+```
+
+```
+4 runs, 2 assertions, 1 failures, 1 errors, 0 skips
+moviola: recorded 2 failed tests in tmp/moviola/ (open CartTest_test_fails.html and the others in a browser)
+```
+
+The recording covers `setup`, the test and `teardown` (RSpec: hooks and the example) and ends
+with the test's failure: the assertion that did not hold, or the exception it raised. Skipped
+tests and RSpec examples marked `pending` are not saved. Recording makes tests slower, so you
+may want it only when hunting a failure, or only in CI:
+
+| setting                          | default        |                                         |
+|----------------------------------|----------------|-----------------------------------------|
+| `MOVIOLA=0`                      | on             | turn recording off                      |
+| `MOVIOLA_DIR=log/rec`            | `tmp/moviola`  | where recordings go                     |
+| `Moviola.tests.include = [...]`  | `[Dir.pwd]`    | same as `Moviola.record`'s options      |
+| `Moviola.tests.exclude = [...]`  | `[]`           |                                         |
+| `Moviola.tests.max_events = n`   | `100_000`      |                                         |
+| `Moviola.tests.max_inspect = n`  | `200`          |                                         |
+
+On CI, upload the directory when the tests fail and download the recordings from the run's
+page. For GitHub Actions, add this step after the tests (a complete workflow is in
+[examples/github-actions.yml](examples/github-actions.yml)):
+
+```yaml
+- name: Upload the recordings of failed tests
+  if: failure()
+  uses: actions/upload-artifact@v4
+  with:
+    name: moviola
+    path: tmp/moviola/
+    if-no-files-found: ignore
+```
+
+Files are overwritten, never deleted: clear `tmp/moviola/` yourself if old recordings get in
+the way.
+
 ## The viewer
 
 ```ruby
@@ -125,7 +177,8 @@ can walk backwards to see how the program got there.
 - [x] Self-contained HTML viewer: timeline, step back/forward/over/out, locals diff
 - [x] `moviola run script.rb` and `moviola -e` command
 - [x] Find when a variable took a value
-- [ ] Record failing tests automatically in RSpec and Minitest, save them as CI artifacts
+- [x] Record failing tests automatically in RSpec and Minitest, save them as CI artifacts
+- [ ] Demo page and first release
 
 ## Development
 
