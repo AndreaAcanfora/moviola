@@ -31,3 +31,7 @@ class Shop
     -1
   end
 end
+
+class Shop
+  def rescued_price(item) = (price(item) rescue 0) # rubocop:disable Style/RescueModifier
+end

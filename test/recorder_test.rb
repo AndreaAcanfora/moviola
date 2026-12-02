@@ -71,6 +71,15 @@ class RecorderTest < Minitest::Test
     assert(returns.all? { |e| e.value.nil? })
   end
 
+  def test_a_method_that_rescues_and_returns_at_once_keeps_its_return_value
+    skip "needs the :rescue event (Ruby 3.3+)" unless Moviola::Recorder::EVENTS.include?(:rescue)
+
+    trace = Moviola.record { shop.rescued_price("kiwi") }
+
+    returned = trace.events.find { |e| e.type == :return && frame(trace, e).label == "Shop#rescued_price" }
+    assert_equal "0", returned.value
+  end
+
   def test_the_stack_unwinds_when_an_exception_is_rescued_higher_up
     trace = Moviola.record { shop.safe_total(%w[kiwi]) }
 

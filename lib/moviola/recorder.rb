@@ -8,7 +8,14 @@ module Moviola
   # look at values happens with its own hook disarmed, so user code called by
   # #inspect never shows up as recorded steps.
   class Recorder
-    EVENTS = %i[call b_call return b_return line raise].freeze
+    # :rescue (Ruby 3.3+) only tells that an exception stopped unwinding the
+    # stack; on 3.2 the next line event does it, a bit later.
+    EVENTS = %i[call b_call return b_return line raise].tap do |events|
+      TracePoint.new(:rescue) {}
+      events << :rescue
+    rescue ArgumentError
+      # Ruby 3.2: no :rescue event.
+    end.freeze
     DEFAULT_MAX_EVENTS = 100_000
 
     # +sources+ maps absolute paths to source text for code that has no file
@@ -68,6 +75,9 @@ module Moviola
 
     def handle(tp)
       return if @busy || !Thread.current.equal?(@thread)
+      # Wherever it happens, a rescue ends the unwinding: frames returning
+      # after it return a real value.
+      return @unwinding = false if tp.event == :rescue
       return unless @sources.key?(tp.path) || @filter.record?(tp.path)
 
       @busy = true
