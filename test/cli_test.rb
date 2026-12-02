@@ -81,6 +81,19 @@ class CLITest < Minitest::Test
     assert(recording("out/shop.json")["events"].any? { |e| e["type"] == "return" && e["value"] == "5" })
   end
 
+  def test_the_demo_example_fails_on_the_tax_lookup
+    out = File.join(@dir, "demo.json")
+    status = nil
+    Dir.chdir(File.expand_path("..", __dir__)) do
+      capture_io { status = Moviola::CLI.new(out: StringIO.new, err: StringIO.new).run(["-o", out, "examples/checkout.rb"]) }
+    end
+
+    assert_equal 1, status
+    data = JSON.parse(File.read(out))
+    assert_equal ["KeyError", 'key not found: "UK"'], data["error"].values_at("class", "message")
+    assert_equal ["examples/checkout.rb"], data["files"].map { |f| f["path"] }
+  end
+
   def test_records_code_given_with_e
     status, out, = moviola("-o", "e.json", "-e", "words = ARGV.map(&:upcase)\nputs words.join(' ')", "a", "b")
 
