@@ -6,3 +6,5 @@ gemspec
 
 gem "minitest", "~> 5.25"
 gem "rake", "~> 13.2"
+gem "rspec-core", "~> 3.13"
+gem "rspec-expectations", "~> 3.13"
