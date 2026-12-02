@@ -45,6 +45,14 @@ module Moviola
       !error.nil?
     end
 
+    # A copy of this trace that ended with +error+ (an ErrorInfo) and no
+    # result: a test framework catches the failure of a test itself, so the
+    # recorder never sees it escape.
+    def with_error(error)
+      self.class.new(events: events, frames: frames, result: nil, error: error, truncated: truncated?,
+                     started_at: started_at, duration: duration, sources: @known_sources)
+    end
+
     # Recorded files, in order of first appearance.
     def paths
       @paths ||= (events.map(&:path) + frames.map(&:path)).uniq.freeze
