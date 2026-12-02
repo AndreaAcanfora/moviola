@@ -31,7 +31,7 @@ A recording is a single JSON object. `Moviola::Trace#to_h` produces it and
 | `started_at` | string          | ISO 8601 UTC timestamp, millisecond precision                   |
 | `duration`   | number          | seconds the recorded block ran (with recording overhead)        |
 | `truncated`  | boolean         | `true` if recording stopped at `max_events`                     |
-| `result`     | string or null  | inspected return value of the block, `null` if it raised        |
+| `result`     | string or null  | inspected return value of the block; `null` if it raised or has no value (scripts run by the `moviola` command) |
 | `error`      | object or null  | `class`, `message`, `backtrace` (recorded files only)            |
 | `files`      | array           | every recorded file: `path` and `source` (`null` if unreadable) |
 | `frames`     | array           | method and block activations, indexed by `id`                   |

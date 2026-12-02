@@ -62,6 +62,7 @@ class CLITest < Minitest::Test
     assert_equal "moviola/1", data["format"]
     assert_equal ["shop.rb"], data["files"].map { |f| f["path"] }
     assert(data["events"].any? { |e| e["type"] == "return" && e["value"] == "3" })
+    assert_nil data["result"], "load's true is not the script's result"
   end
 
   def test_a_script_that_raises_exits_with_1_and_reports_the_error

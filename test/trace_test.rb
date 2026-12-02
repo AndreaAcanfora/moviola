@@ -18,6 +18,21 @@ class TraceTest < Minitest::Test
     assert_equal File.read(shop), trace.sources[shop]
   end
 
+  def test_copies_change_only_how_the_recording_ended
+    trace = recorded
+    error = Moviola::ErrorInfo.new(klass: "Minitest::Assertion", message: "Expected 4", backtrace: [])
+
+    failed = trace.with_error(error)
+    assert_predicate failed, :failed?
+    assert_nil failed.result
+    assert_equal trace.events, failed.events
+
+    finished = trace.without_result
+    assert_nil finished.result
+    refute_predicate finished, :failed?
+    assert_equal trace.sources, finished.sources
+  end
+
   def test_serializes_to_the_documented_format_with_relative_paths
     hash = recorded.to_h(root: ROOT)
 

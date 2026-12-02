@@ -107,7 +107,7 @@ module Moviola
           status = e.status
           nil
         end
-      end
+      end.without_result
 
       out = options.out || File.join(OUT_DIR, "#{script ? File.basename(script, ".rb") : "eval"}.html")
       save(trace, out, options.title || ("#{script || "-e"} — moviola" unless trace.failed?))

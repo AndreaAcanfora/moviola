@@ -49,8 +49,13 @@ module Moviola
     # result: a test framework catches the failure of a test itself, so the
     # recorder never sees it escape.
     def with_error(error)
-      self.class.new(events: events, frames: frames, result: nil, error: error, truncated: truncated?,
-                     started_at: started_at, duration: duration, sources: @known_sources)
+      copy(result: nil, error: error)
+    end
+
+    # A copy of this trace with no result: a script run by the moviola
+    # command has nothing worth showing as one (Kernel#load returns true).
+    def without_result
+      copy(result: nil)
     end
 
     # Recorded files, in order of first appearance.
@@ -123,6 +128,11 @@ module Moviola
     end
 
     private
+
+    def copy(**changes)
+      self.class.new(events: events, frames: frames, result: result, error: error, truncated: truncated?,
+                     started_at: started_at, duration: duration, sources: @known_sources, **changes)
+    end
 
     def read_source(path)
       File.read(path, encoding: Encoding::UTF_8).scrub
