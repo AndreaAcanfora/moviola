@@ -14,3 +14,12 @@ task :viewer do
 end
 
 task default: :test
+
+desc "Record examples/checkout.rb into docs/demo.html, the demo page"
+task :demo do
+  ruby "-Ilib", "exe/moviola", "run", "-q", "--title", "moviola demo: KeyError in Cart#tax_rate",
+       "-o", "docs/demo.html", "examples/checkout.rb" do |_ok, status|
+    # The example raises on purpose: exit status 1 is the expected outcome.
+    abort "demo: unexpected exit status #{status.exitstatus}" unless status.exitstatus == 1
+  end
+end

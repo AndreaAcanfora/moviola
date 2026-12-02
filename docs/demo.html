@@ -1,0 +1,956 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<meta name="generator" content="moviola 0.0.1">
+<title>moviola demo: KeyError in Cart#tax_rate</title>
+<style>
+:root {
+  --bg: #fbfaf7;
+  --panel: #f2f0ea;
+  --fg: #22211f;
+  --muted: #77736b;
+  --line: #e3dfd5;
+  --accent: #c2410c;
+  --current: #fde8c8;
+  --ran: #9a958b;
+  --new: #15803d;
+  --changed: #b45309;
+  --error: #b91c1c;
+  --error-bg: #fde4e4;
+  --t-c: #8a857b; --t-s: #2f7d32; --t-y: #8b3fb0; --t-v: #1f5fa8; --t-n: #b0541c; --t-k: #8a5a00; --t-w: #b8325a;
+  --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1917; --panel: #232220; --fg: #e9e5dc; --muted: #9a958b; --line: #34322e;
+    --accent: #fb923c; --current: #4a3519; --ran: #6f6a61; --new: #4ade80; --changed: #fbbf24;
+    --error: #f87171; --error-bg: #3f1d1d;
+    --t-c: #7f7a70; --t-s: #9ccc65; --t-y: #ce93d8; --t-v: #81b4f0; --t-n: #ffab70; --t-k: #e6c07b; --t-w: #f47ea0;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.45 var(--sans);
+}
+
+header {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: .6rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+h1 { margin: 0; font-size: 1rem; font-weight: 600; }
+h2 { margin: 0 0 .4rem; font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+
+#meta { margin: 0; color: var(--muted); font-size: .85rem; flex: 1; }
+#meta .failed { color: var(--error); font-weight: 600; }
+#meta .passed { color: var(--new); font-weight: 600; }
+
+button {
+  font: inherit;
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: .2rem .55rem;
+  cursor: pointer;
+}
+button:hover { border-color: var(--muted); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 30%);
+  min-height: 0;
+}
+
+#source { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
+
+#files { display: flex; gap: 2px; padding: .3rem .5rem 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+#files button {
+  border: 0;
+  border-radius: 6px 6px 0 0;
+  background: none;
+  color: var(--muted);
+  font: 12px var(--mono);
+  white-space: nowrap;
+}
+#files button[aria-current="true"] { background: var(--panel); color: var(--fg); }
+
+#code { flex: 1; overflow: auto; font: 13px/1.6 var(--mono); padding: .4rem 0 40vh; }
+
+.ln { display: flex; white-space: pre; min-width: max-content; }
+.ln .no {
+  flex: none;
+  width: 4.5em;
+  padding-right: 1em;
+  text-align: right;
+  color: var(--muted);
+  opacity: .55;
+  cursor: pointer;
+  user-select: none;
+}
+.ln.ran .no { opacity: 1; border-right: 3px solid var(--ran); }
+.ln .tx { padding-left: .8em; }
+.ln.current { background: var(--current); }
+.ln.current .no { opacity: 1; color: var(--accent); border-right-color: var(--accent); font-weight: 700; }
+.ln .ann {
+  margin-left: 2em;
+  padding: 0 .5em;
+  border-radius: 4px;
+  font-family: var(--sans);
+  font-size: 12px;
+  background: var(--panel);
+  color: var(--muted);
+}
+.ln .ann.raise { background: var(--error-bg); color: var(--error); }
+.missing { padding: 1rem; color: var(--muted); }
+
+.tc { color: var(--t-c); font-style: italic; } .ts { color: var(--t-s); } .ty { color: var(--t-y); }
+.tv { color: var(--t-v); } .tn { color: var(--t-n); } .tk { color: var(--t-k); } .tw { color: var(--t-w); font-weight: 600; }
+
+aside { overflow: auto; padding: .8rem 1rem; display: flex; flex-direction: column; gap: 1.1rem; }
+
+#step { font-size: .9rem; }
+#step .where { font: 12px var(--mono); color: var(--muted); }
+#step .kind { display: inline-block; font-size: .7rem; padding: 0 .4em; border-radius: 4px; background: var(--panel); text-transform: uppercase; letter-spacing: .05em; }
+#step .kind.raise { background: var(--error-bg); color: var(--error); }
+#step .value { font: 12px var(--mono); margin-top: .3rem; word-break: break-word; }
+
+#locals { width: 100%; border-collapse: collapse; font: 12px var(--mono); }
+#locals td { padding: .15rem .3rem; vertical-align: top; border-bottom: 1px solid var(--line); }
+#locals td:first-child { width: 1%; white-space: nowrap; color: var(--t-v); }
+#locals td:last-child { word-break: break-word; }
+#locals tr.unset td { opacity: .45; }
+#locals tr.new td:last-child { color: var(--new); }
+#locals tr.changed td:last-child { color: var(--changed); font-weight: 600; }
+#locals tr.new td:last-child::after { content: " new"; font: 10px var(--sans); }
+#locals tr.changed td:last-child::after { content: " changed"; font: 10px var(--sans); font-weight: 400; }
+#locals tr[data-name] td:first-child { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 2px; }
+#find { display: flex; gap: .3rem; margin-top: .5rem; }
+#find input { flex: 1; min-width: 0; font: 12px var(--mono); padding: .25rem .4rem; color: inherit;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 4px; }
+#find button { padding: .1rem .45rem; }
+#find-status { margin: .3rem 0 0; min-height: 1em; font-size: 11px; color: var(--muted); }
+#locals .empty, #stack .empty { color: var(--muted); font-style: italic; }
+
+#stack, #error-backtrace { margin: 0; padding: 0; list-style: none; font: 12px var(--mono); }
+#stack li { padding: .15rem .3rem; border-radius: 4px; cursor: pointer; }
+#stack li:first-child { background: var(--current); }
+#stack li:hover { outline: 1px solid var(--line); }
+#stack li span { color: var(--muted); }
+
+#error { border-left: 3px solid var(--error); padding-left: .7rem; }
+#error-message { margin: 0 0 .5rem; color: var(--error); font: 12px var(--mono); word-break: break-word; }
+#error-backtrace { margin-top: .5rem; color: var(--muted); }
+
+footer { border-top: 1px solid var(--line); padding: .5rem 1rem .6rem; background: var(--panel); }
+#controls { display: flex; align-items: center; gap: .3rem; }
+#controls button { min-width: 2.2rem; background: var(--bg); }
+#slider { flex: 1; margin: 0 .6rem; accent-color: var(--accent); }
+#position { font: 12px var(--mono); color: var(--muted); min-width: 9em; text-align: right; }
+#timeline { display: block; width: 100%; height: 36px; margin-top: .4rem; cursor: pointer; }
+
+dialog { border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); padding: 1rem 1.4rem; }
+dialog::backdrop { background: rgb(0 0 0 / .3); }
+dialog dl { display: grid; grid-template-columns: auto auto; gap: .2rem 1rem; margin: 0 0 1rem; }
+dialog dt { font: 12px var(--mono); color: var(--accent); }
+dialog dd { margin: 0; }
+
+@media (max-width: 760px) {
+  main { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 40%); }
+  #source { border-right: 0; border-bottom: 1px solid var(--line); }
+  #position { display: none; }
+}
+
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">moviola demo: KeyError in Cart#tax_rate</h1>
+  <p id="meta"></p>
+  <button type="button" id="help-button" title="Keyboard shortcuts (?)">?</button>
+</header>
+<main>
+  <section id="source" aria-label="Source">
+    <nav id="files" aria-label="Recorded files"></nav>
+    <div id="code" tabindex="-1"></div>
+  </section>
+  <aside>
+    <section id="step" aria-live="polite"></section>
+    <section>
+      <h2>Locals</h2>
+      <table id="locals"><tbody></tbody></table>
+      <form id="find" role="search">
+        <input type="search" id="find-input" placeholder="When did… e.g. sum = 3" autocomplete="off" spellcheck="false"
+               aria-label="Find the step where a variable took a value (Enter: next, Shift+Enter: previous)"
+               title="variable, or variable = part of its value. Enter: next, Shift+Enter: previous">
+        <button type="button" data-find="-1" title="Previous time (Shift+Enter)">◀</button>
+        <button type="submit" data-find="1" title="Next time (Enter)">▶</button>
+      </form>
+      <p id="find-status" aria-live="polite"></p>
+    </section>
+    <section>
+      <h2>Call stack</h2>
+      <ol id="stack"></ol>
+    </section>
+    <section id="error" hidden>
+      <h2>Exception</h2>
+      <p id="error-message"></p>
+      <button type="button" id="error-jump">Go to the raise</button>
+      <ol id="error-backtrace"></ol>
+    </section>
+  </aside>
+</main>
+<footer>
+  <div id="controls">
+    <button type="button" data-action="first" title="First step (Home)">⏮</button>
+    <button type="button" data-action="backOut" title="Back out to the caller (Shift+O)">⤴</button>
+    <button type="button" data-action="backOver" title="Back over (↑ / Shift+N)">↑</button>
+    <button type="button" data-action="prev" title="Previous step (←)">←</button>
+    <button type="button" data-action="play" id="play" title="Play / pause (Space)">▶</button>
+    <button type="button" data-action="next" title="Next step (→)">→</button>
+    <button type="button" data-action="stepOver" title="Step over (↓ / N)">↓</button>
+    <button type="button" data-action="stepOut" title="Step out to the caller (O)">⤵</button>
+    <button type="button" data-action="last" title="Last step (End)">⏭</button>
+    <input type="range" id="slider" min="0" max="0" value="0" aria-label="Step">
+    <output id="position"></output>
+  </div>
+  <canvas id="timeline" height="36" aria-label="Call depth over time; click to jump"></canvas>
+</footer>
+<dialog id="help">
+  <h2>Keyboard</h2>
+  <dl>
+    <dt>→ or L</dt><dd>next step</dd>
+    <dt>← or H</dt><dd>previous step</dd>
+    <dt>↓ or N</dt><dd>step over calls</dd>
+    <dt>↑ or Shift+N</dt><dd>back over calls</dd>
+    <dt>O</dt><dd>step out to the caller</dd>
+    <dt>Shift+O</dt><dd>back to the line that made the call</dd>
+    <dt>E</dt><dd>go to the exception</dd>
+    <dt>Home / End</dt><dd>first / last step</dd>
+    <dt>Space</dt><dd>play / pause</dd>
+    <dt>click a line number</dt><dd>next time it runs (Shift: previous)</dd>
+    <dt>/</dt><dd>find when a variable took a value</dd>
+    <dt>click a local</dt><dd>go to where it took its current value</dd>
+  </dl>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<script type="application/octet-stream" id="moviola-trace" data-encoding="gzip+base64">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</script>
+<script>
+// moviola viewer: navigation over a "moviola/1" trace, with no DOM access so
+// it can be tested with Node. Loaded as a plain script in the HTML viewer
+// (where it defines window.Moviola) and with require() in the tests.
+(function (root) {
+  "use strict";
+
+  function Model(trace) {
+    this.trace = trace;
+    this.events = trace.events || [];
+    this.frames = trace.frames || [];
+    this.files = trace.files || [];
+    this.size = this.events.length;
+    this.index();
+  }
+
+  // One pass over the events to precompute what navigation needs:
+  //   prevInFrame[i] - previous event of the same frame, or -1
+  //   firstOfFrame[f] - first event of frame f
+  //   callSite[f]     - last event of f's parent before f started, or -1
+  Model.prototype.index = function () {
+    var n = this.size;
+    var last = {};
+    this.prevInFrame = new Int32Array(n);
+    this.firstOfFrame = {};
+    this.callSite = {};
+    for (var i = 0; i < n; i++) {
+      var f = this.events[i].frame;
+      if (!(f in this.firstOfFrame)) {
+        this.firstOfFrame[f] = i;
+        var frame = this.frames[f];
+        var parent = frame ? frame.parent : null;
+        this.callSite[f] = parent !== null && parent !== undefined && parent in last ? last[parent] : -1;
+      }
+      this.prevInFrame[i] = f in last ? last[f] : -1;
+      last[f] = i;
+    }
+  };
+
+  Model.prototype.clamp = function (i) {
+    if (this.size === 0) return 0;
+    return Math.max(0, Math.min(this.size - 1, i | 0));
+  };
+
+  Model.prototype.next = function (i) { return this.clamp(i + 1); };
+  Model.prototype.prev = function (i) { return this.clamp(i - 1); };
+  Model.prototype.first = function () { return 0; };
+  Model.prototype.last = function () { return this.clamp(this.size - 1); };
+
+  // Next step that is not inside a call made from the current one.
+  Model.prototype.stepOver = function (i) {
+    var d = this.events[i].depth;
+    for (var j = i + 1; j < this.size; j++) {
+      if (this.events[j].depth <= d) return j;
+    }
+    return this.last();
+  };
+
+  // Previous step that is not inside a call made from the current one.
+  Model.prototype.backOver = function (i) {
+    var d = this.events[i].depth;
+    for (var j = i - 1; j >= 0; j--) {
+      if (this.events[j].depth <= d) return j;
+    }
+    return 0;
+  };
+
+  // First step back in the caller after the current frame is left.
+  Model.prototype.stepOut = function (i) {
+    var d = this.events[i].depth;
+    for (var j = i + 1; j < this.size; j++) {
+      if (this.events[j].depth < d) return j;
+    }
+    return this.last();
+  };
+
+  // The caller's line that started the current frame.
+  Model.prototype.backOut = function (i) {
+    var f = this.events[i].frame;
+    var site = this.callSite[f];
+    if (site >= 0) return site;
+    return this.clamp(this.firstOfFrame[f] - 1);
+  };
+
+  // Next (dir = 1) or previous (dir = -1) time a line of a file ran.
+  Model.prototype.findLine = function (i, file, line, dir) {
+    for (var j = i + dir; j >= 0 && j < this.size; j += dir) {
+      var e = this.events[j];
+      if (e.file === file && e.line === line && e.type !== "return") return j;
+    }
+    return -1;
+  };
+
+  // The raise that ended the recording, or -1 if it finished normally.
+  Model.prototype.errorIndex = function () {
+    if (!this.trace.error) return -1;
+    for (var j = this.size - 1; j >= 0; j--) {
+      if (this.events[j].type === "raise") return j;
+    }
+    return -1;
+  };
+
+  // Locals shown at step i. Raise events carry none, so they borrow those of
+  // the frame's previous step.
+  Model.prototype.localsEvent = function (i) {
+    var j = i;
+    while (j >= 0 && !this.events[j].locals) j = this.prevInFrame[j];
+    return j;
+  };
+
+  // [{name, value, status}] where status is
+  //   "new"     - first time the variable shows up in this frame
+  //   "changed" - value differs from the frame's previous step
+  //   "unset"   - nil, and has been nil in every step of the frame so far
+  //               (Ruby lists locals assigned further down as nil)
+  //   "same"    - none of the above
+  Model.prototype.locals = function (i) {
+    var j = this.localsEvent(i);
+    if (j < 0) return [];
+    var now = this.events[j].locals;
+    var k = this.localsEvent(this.prevInFrame[j]);
+    var before = k >= 0 ? this.events[k].locals : null;
+    var self = this;
+    return Object.keys(now).map(function (name) {
+      var value = now[name];
+      var status = "same";
+      if (value === "nil" && !self.everSet(j, name)) status = "unset";
+      else if (!before || !(name in before)) status = "new";
+      else if (before[name] !== value) status = "changed";
+      return { name: name, value: value, status: status };
+    });
+  };
+
+  Model.prototype.everSet = function (i, name) {
+    for (var j = i; j >= 0; j = this.prevInFrame[j]) {
+      var locals = this.events[j].locals;
+      if (locals && name in locals && locals[name] !== "nil") return true;
+    }
+    return false;
+  };
+
+  // Next (dir = 1) or previous (dir = -1) step where local `name` took a
+  // new value: one that differs from the last step, in any frame, that had
+  // a local with that name. Comparing across frames follows a value into
+  // blocks (which see the outer locals) and into the arguments of a call,
+  // so the answer is where it was assigned, not where it was passed along.
+  // Locals are recorded before each line runs, so that is the step right
+  // after the assignment. With `query`, only values containing it count
+  // (all of it with `exact`); a nil that was never assigned is skipped.
+  // Returns -1 when there is none.
+  Model.prototype.findValue = function (i, name, query, dir, exact) {
+    var steps = this.stepsWith(name);
+    // Position in `steps` of the first step after (or before) i.
+    var lo = 0, hi = steps.length;
+    while (lo < hi) {
+      var mid = (lo + hi) >> 1;
+      if (steps[mid] <= i) lo = mid + 1; else hi = mid;
+    }
+    var p = dir > 0 ? lo : lo - 1;
+    if (dir < 0 && p >= 0 && steps[p] === i) p--;
+    for (; p >= 0 && p < steps.length; p += dir) {
+      var j = steps[p];
+      var value = this.events[j].locals[name];
+      if (p > 0 && this.events[steps[p - 1]].locals[name] === value) continue;
+      if (query !== null && query !== undefined && query !== "") {
+        if (exact ? value !== query : value.indexOf(query) < 0) continue;
+      }
+      if (value === "nil" && !this.everSet(j, name)) continue;
+      return j;
+    }
+    return -1;
+  };
+
+  // Steps whose locals include `name`, in order (computed once per name).
+  Model.prototype.stepsWith = function (name) {
+    this.byName = this.byName || {};
+    if (Object.prototype.hasOwnProperty.call(this.byName, name)) return this.byName[name];
+    var out = [];
+    for (var j = 0; j < this.size; j++) {
+      var locals = this.events[j].locals;
+      if (locals && Object.prototype.hasOwnProperty.call(locals, name)) out.push(j);
+    }
+    return (this.byName[name] = out);
+  };
+
+  // "sum", "sum = 3", "sum == 3" or "sum: 3" -> { name, value }; value is
+  // null when only a name is given. null if it isn't a variable name.
+  function parseQuery(text) {
+    var m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*(?:(?:==?|:)\s*(.*?))?\s*$/.exec(text || "");
+    if (!m) return null;
+    return { name: m[1], value: m[2] === undefined || m[2] === "" ? null : m[2] };
+  }
+
+  // Call stack at step i, innermost first: [{frame, label, file, line, event}].
+  // `event` is the step to jump to for that frame (where it was at step i).
+  Model.prototype.stack = function (i) {
+    var out = [];
+    if (this.size === 0) return out;
+    var e = this.events[i];
+    var f = e.frame;
+    var at = i;
+    var guard = 0;
+    while (f !== null && f !== undefined && this.frames[f] && guard++ < 10000) {
+      var frame = this.frames[f];
+      var ev = at >= 0 ? this.events[at] : null;
+      out.push({ frame: f, label: frame.label, file: ev ? ev.file : frame.file,
+                 line: ev ? ev.line : frame.line, event: at });
+      at = this.callSite[f];
+      if (at === undefined) at = -1;
+      f = frame.parent;
+    }
+    return out;
+  };
+
+  // Ruby syntax highlighting, one line at a time. Good enough for reading:
+  // heredocs and multi-line strings are not tracked across lines.
+  var KEYWORDS = ("BEGIN END alias and begin break case class def defined? do else elsif end ensure " +
+    "false for if in module next nil not or redo rescue retry return self super then true undef " +
+    "unless until when while yield __FILE__ __LINE__ __method__ raise require require_relative " +
+    "attr_reader attr_writer attr_accessor private protected public loop lambda proc").split(" ");
+  var KEYWORD = {};
+  KEYWORDS.forEach(function (k) { KEYWORD[k] = true; });
+
+  var TOKEN = new RegExp([
+    "(#.*$)",                                                // 1 comment
+    "(\"(?:[^\"\\\\]|\\\\.)*\"?|'(?:[^'\\\\]|\\\\.)*'?)",    // 2 string
+    "(:[A-Za-z_][A-Za-z0-9_]*[?!=]?|[A-Za-z_][A-Za-z0-9_]*:(?!:))", // 3 symbol / label
+    "(@@?[A-Za-z_][A-Za-z0-9_]*|\\$[A-Za-z_][A-Za-z0-9_]*)", // 4 instance / global var
+    "(\\b\\d[\\d_]*(?:\\.\\d+)?\\b)",                        // 5 number
+    "([A-Z][A-Za-z0-9_]*)",                                  // 6 constant
+    "([a-z_][A-Za-z0-9_]*[?!]?)"                             // 7 identifier
+  ].join("|"), "g");
+
+  var CLASSES = [null, "c", "s", "y", "v", "n", "k"];
+
+  function escapeHTML(text) {
+    return text.replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function highlight(line) {
+    var out = "";
+    var pos = 0;
+    var m;
+    TOKEN.lastIndex = 0;
+    while ((m = TOKEN.exec(line)) !== null) {
+      if (m[0] === "") { TOKEN.lastIndex++; continue; }
+      out += escapeHTML(line.slice(pos, m.index));
+      var cls = null;
+      for (var g = 1; g <= 6; g++) {
+        if (m[g] !== undefined) { cls = CLASSES[g]; break; }
+      }
+      if (m[7] !== undefined) cls = KEYWORD[m[7]] ? "w" : null;
+      var text = escapeHTML(m[0]);
+      out += cls ? "<span class=\"t" + cls + "\">" + text + "</span>" : text;
+      pos = m.index + m[0].length;
+    }
+    return out + escapeHTML(line.slice(pos));
+  }
+
+  // The recording embedded in the page, as a Promise of the trace object.
+  // "gzip+base64" is inflated with DecompressionStream; "json" (or no
+  // encoding) is parsed as is.
+  function decodeTrace(text, encoding) {
+    try {
+      if (!encoding || encoding === "json") return Promise.resolve(JSON.parse(text));
+      if (encoding !== "gzip+base64") throw new Error("unknown trace encoding: " + encoding);
+      if (typeof DecompressionStream === "undefined") {
+        throw new Error("this browser cannot inflate the recording (no DecompressionStream)");
+      }
+      var binary = atob(text.replace(/\s+/g, ""));
+      var bytes = new Uint8Array(binary.length);
+      for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+      return new Response(stream).text().then(JSON.parse);
+    } catch (err) {
+      return Promise.reject(err);
+    }
+  }
+
+  var api = { Model: Model, highlight: highlight, escapeHTML: escapeHTML, decodeTrace: decodeTrace,
+             parseQuery: parseQuery };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Moviola = api;
+})(this);
+
+// moviola viewer: draws a recording and wires up the controls. Navigation
+// logic lives in model.js; this file only touches the DOM. Every value from
+// the recording is inserted as text, never as HTML (the highlighter escapes
+// the source itself).
+(function () {
+  "use strict";
+
+  var Moviola = window.Moviola;
+  var source = document.getElementById("moviola-trace");
+  Moviola.decodeTrace(source.textContent, source.getAttribute("data-encoding")).then(start).catch(failed);
+
+  function failed(err) {
+    if (window.console) console.error(err);
+    var p = document.createElement("p");
+    p.className = "missing";
+    p.textContent = "Could not read the recording: " + (err && err.message ? err.message : err);
+    document.getElementById("code").appendChild(p);
+  }
+
+  function start(trace) {
+    var model = new Moviola.Model(trace);
+    var $ = function (id) { return document.getElementById(id); };
+
+    var state = { at: 0, file: -1, timer: null };
+    var lineNodes = [];       // DOM nodes of the file on screen, by line - 1
+    var ranLines = ranByFile();
+    var errorAt = model.errorIndex();
+
+    function ranByFile() {
+      var out = {};
+      trace.events.forEach(function (e) {
+        (out[e.file] = out[e.file] || {})[e.line] = true;
+      });
+      return out;
+    }
+
+    function el(tag, attrs, text) {
+      var node = document.createElement(tag);
+      if (attrs) Object.keys(attrs).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function fileName(i) {
+      var f = trace.files[i];
+      return f ? f.path : "?";
+    }
+
+    // --- header ---------------------------------------------------------------
+
+    function renderMeta() {
+      var meta = $("meta");
+      var status = trace.error ? el("span", { class: "failed" }, "raised " + trace.error["class"])
+                               : el("span", { class: "passed" }, trace.result === null ? "finished" : "returned " + trace.result);
+      meta.appendChild(status);
+      var bits = [count(model.size, "step"), count(trace.frames.length, "frame"), formatDuration(trace.duration), trace.ruby];
+      if (trace.truncated) bits.push("truncated at max_events");
+      meta.appendChild(document.createTextNode(" · " + bits.filter(Boolean).join(" · ")));
+    }
+
+    function count(n, noun) { return n + " " + noun + (n === 1 ? "" : "s"); }
+
+    function formatDuration(s) {
+      if (typeof s !== "number") return null;
+      return s < 1 ? (s * 1000).toFixed(1) + " ms" : s.toFixed(2) + " s";
+    }
+
+    // --- source ---------------------------------------------------------------
+
+    function renderTabs() {
+      var nav = $("files");
+      trace.files.forEach(function (f, i) {
+        var b = el("button", { type: "button", "data-file": i, title: f.path }, f.path.split("/").pop());
+        b.addEventListener("click", function () { showFile(i); });
+        nav.appendChild(b);
+      });
+      nav.hidden = trace.files.length < 2;
+    }
+
+    function showFile(i) {
+      if (state.file === i) return;
+      state.file = i;
+      var code = $("code");
+      code.textContent = "";
+      lineNodes = [];
+      Array.prototype.forEach.call($("files").children, function (b) {
+        b.setAttribute("aria-current", String(Number(b.dataset.file) === i));
+      });
+      var file = trace.files[i];
+      if (!file || file.source === null || file.source === undefined) {
+        code.appendChild(el("p", { class: "missing" }, "The source of " + fileName(i) + " was not available when it was recorded."));
+        return;
+      }
+      var ran = ranLines[i] || {};
+      var fragment = document.createDocumentFragment();
+      file.source.replace(/\n$/, "").split("\n").forEach(function (text, n) {
+        var row = el("div", { class: ran[n + 1] ? "ln ran" : "ln" });
+        var no = el("span", { class: "no", "data-line": n + 1 }, String(n + 1));
+        var tx = el("span", { class: "tx" });
+        tx.innerHTML = Moviola.highlight(text); // escaped by highlight()
+        row.appendChild(no);
+        row.appendChild(tx);
+        fragment.appendChild(row);
+        lineNodes.push(row);
+      });
+      code.appendChild(fragment);
+    }
+
+    $("code").addEventListener("click", function (ev) {
+      var line = ev.target.dataset && ev.target.dataset.line;
+      if (!line) return;
+      var j = model.findLine(state.at, state.file, Number(line), ev.shiftKey ? -1 : 1);
+      if (j >= 0) go(j);
+    });
+
+    var marked = null;
+    var annotation = null;
+
+    function markLine(e) {
+      if (marked) marked.classList.remove("current");
+      if (annotation) annotation.remove();
+      marked = annotation = null;
+      var row = lineNodes[e.line - 1];
+      if (!row) return;
+      row.classList.add("current");
+      marked = row;
+      if (e.type === "return" && e.value !== undefined) annotation = el("span", { class: "ann" }, "returns " + e.value);
+      if (e.type === "raise") annotation = el("span", { class: "ann raise" }, "raises " + e.value);
+      if (annotation) row.appendChild(annotation);
+      scrollIntoView(row);
+    }
+
+    function scrollIntoView(row) {
+      var code = $("code");
+      var top = row.offsetTop - code.offsetTop;
+      if (top < code.scrollTop + 40 || top > code.scrollTop + code.clientHeight * 0.6) {
+        code.scrollTop = top - code.clientHeight / 3;
+      }
+    }
+
+    // --- side panels ----------------------------------------------------------
+
+    var KIND = { call: "call", line: "line", "return": "return", raise: "raise" };
+
+    function renderStep(e) {
+      var box = $("step");
+      box.textContent = "";
+      var frame = trace.frames[e.frame];
+      var head = el("div");
+      head.appendChild(el("span", { class: "kind " + e.type }, KIND[e.type] || e.type));
+      head.appendChild(document.createTextNode(" " + (frame ? frame.label : "?")));
+      box.appendChild(head);
+      box.appendChild(el("div", { class: "where" }, fileName(e.file) + ":" + e.line));
+      if (frame && frame.receiver) box.appendChild(el("div", { class: "where", title: "self when the frame started" }, "self: " + frame.receiver));
+      if (e.type === "return" && e.value !== undefined) box.appendChild(el("div", { class: "value" }, "⇐ " + e.value));
+      if (e.type === "return" && e.value === undefined) box.appendChild(el("div", { class: "value" }, "left by the exception"));
+      if (e.type === "raise") box.appendChild(el("div", { class: "value" }, e.value));
+    }
+
+    function renderLocals(i) {
+      var body = $("locals").tBodies[0];
+      body.textContent = "";
+      var locals = model.locals(i);
+      if (locals.length === 0) {
+        var row = el("tr");
+        row.appendChild(el("td", { class: "empty", colspan: "2" }, "no local variables"));
+        body.appendChild(row);
+        return;
+      }
+      locals.forEach(function (l) {
+        var row = el("tr", { class: l.status, "data-name": l.name });
+        row.title = l.status === "unset" ? "not assigned yet (Ruby lists it as nil)"
+                                         : "Click: go to where " + l.name + " took this value";
+        row.appendChild(el("td", null, l.name));
+        row.appendChild(el("td", null, l.value));
+        body.appendChild(row);
+      });
+    }
+
+    // --- find -----------------------------------------------------------------
+
+    // Clicking a local goes back to the step where it took its current value.
+    $("locals").addEventListener("click", function (ev) {
+      var row = ev.target.closest ? ev.target.closest("tr[data-name]") : null;
+      if (!row || row.classList.contains("unset")) return;
+      var name = row.getAttribute("data-name");
+      var value = row.cells[1].textContent;
+      var j = model.findValue(state.at + 1, name, value, -1, true);
+      $("find-input").value = name + " = " + value;
+      stop();
+      if (j >= 0) go(j);
+      var cut = /…$/.test(value) ? " (as far as the shortened value shows)" : "";
+      findStatus(j >= 0 ? name + " took this value at step " + (j + 1) + cut : "");
+    });
+
+    function find(dir) {
+      var q = Moviola.parseQuery($("find-input").value);
+      if (!q) return findStatus($("find-input").value.trim() ? "type a variable name, optionally = value" : "");
+      var j = model.findValue(state.at, q.name, q.value, dir);
+      stop();
+      if (j < 0) {
+        return findStatus("no " + (dir > 0 ? "later" : "earlier") + " step where " + q.name +
+                          (q.value === null ? " changes" : " takes a value containing " + q.value));
+      }
+      go(j);
+      findStatus("step " + (j + 1) + ": " + q.name + " = " + trace.events[j].locals[q.name]);
+    }
+
+    function findStatus(text) { $("find-status").textContent = text; }
+
+    $("find").addEventListener("submit", function (ev) { ev.preventDefault(); find(1); });
+    $("find").querySelector("[data-find='-1']").addEventListener("click", function () { find(-1); });
+    $("find-input").addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" && ev.shiftKey) { ev.preventDefault(); find(-1); }
+      if (ev.key === "Escape") { ev.target.blur(); }
+    });
+
+    function renderStack(i) {
+      var list = $("stack");
+      list.textContent = "";
+      model.stack(i).forEach(function (s) {
+        var item = el("li", { title: "Go to this frame" }, s.label + " ");
+        item.appendChild(el("span", null, fileName(s.file) + ":" + s.line));
+        if (s.event >= 0) item.addEventListener("click", function () { go(s.event); });
+        list.appendChild(item);
+      });
+    }
+
+    function renderError() {
+      if (!trace.error) return;
+      $("error").hidden = false;
+      $("error-message").textContent = trace.error["class"] + ": " + trace.error.message;
+      $("error-jump").hidden = errorAt < 0;
+      $("error-jump").addEventListener("click", function () { go(errorAt); });
+      (trace.error.backtrace || []).forEach(function (line) {
+        $("error-backtrace").appendChild(el("li", null, line));
+      });
+    }
+
+    // --- timeline -------------------------------------------------------------
+
+    var canvas = $("timeline");
+    var raiseIndexes = [];
+    trace.events.forEach(function (e, i) { if (e.type === "raise") raiseIndexes.push(i); });
+
+    // Deepest stack in each pixel column, from 0 to 1. Only recomputed when
+    // the width changes: going through every step on each move would make
+    // stepping through a long recording sluggish.
+    var depthCache = { width: 0, columns: [] };
+    var maxDepth = 1;
+    trace.events.forEach(function (e) { if (e.depth > maxDepth) maxDepth = e.depth; });
+
+    function depthColumns(width) {
+      if (depthCache.width === width) return depthCache.columns;
+      var per = model.size / width;
+      var columns = [];
+      for (var x = 0; x < width; x++) {
+        var from = Math.floor(x * per);
+        var to = Math.max(from + 1, Math.floor((x + 1) * per));
+        var depth = 0;
+        for (var j = from; j < to && j < model.size; j++) {
+          if (trace.events[j].depth > depth) depth = trace.events[j].depth;
+        }
+        columns.push(depth / maxDepth);
+      }
+      depthCache = { width: width, columns: columns };
+      return columns;
+    }
+
+    function drawTimeline() {
+      var ratio = window.devicePixelRatio || 1;
+      var width = canvas.clientWidth;
+      var height = canvas.clientHeight;
+      canvas.width = Math.max(1, Math.round(width * ratio));
+      canvas.height = Math.max(1, Math.round(height * ratio));
+      var ctx = canvas.getContext("2d");
+      ctx.scale(ratio, ratio);
+      var style = getComputedStyle(document.documentElement);
+      if (model.size === 0 || width === 0) return;
+
+      var columns = depthColumns(Math.max(1, Math.floor(width)));
+      ctx.fillStyle = style.getPropertyValue("--ran");
+      columns.forEach(function (depth, x) {
+        var h = Math.max(2, depth * (height - 4));
+        ctx.fillRect(x, height - h, 1, h);
+      });
+      var at = function (i) { return Math.floor((i + 0.5) / model.size * width); };
+      ctx.fillStyle = style.getPropertyValue("--error");
+      raiseIndexes.forEach(function (i) { ctx.fillRect(at(i) - 1, 0, 2, height); });
+      ctx.fillStyle = style.getPropertyValue("--accent");
+      ctx.fillRect(at(state.at) - 1, 0, 3, height);
+    }
+
+    function seekFromTimeline(ev) {
+      var rect = canvas.getBoundingClientRect();
+      go(Math.floor((ev.clientX - rect.left) / rect.width * model.size));
+    }
+
+    canvas.addEventListener("pointerdown", function (ev) {
+      canvas.setPointerCapture(ev.pointerId);
+      seekFromTimeline(ev);
+    });
+    canvas.addEventListener("pointermove", function (ev) {
+      if (canvas.hasPointerCapture(ev.pointerId)) seekFromTimeline(ev);
+    });
+
+    // --- navigation -----------------------------------------------------------
+
+    function go(i) {
+      if (model.size === 0) return;
+      state.at = model.clamp(i);
+      var e = trace.events[state.at];
+      showFile(e.file);
+      markLine(e);
+      renderStep(e);
+      renderLocals(state.at);
+      renderStack(state.at);
+      $("slider").value = state.at;
+      $("position").textContent = "step " + (state.at + 1) + " / " + model.size;
+      drawTimeline();
+      if (history.replaceState) history.replaceState(null, "", "#" + (state.at + 1));
+    }
+
+    var ACTIONS = {
+      first: function () { return model.first(); },
+      last: function () { return model.last(); },
+      next: function (i) { return model.next(i); },
+      prev: function (i) { return model.prev(i); },
+      stepOver: function (i) { return model.stepOver(i); },
+      backOver: function (i) { return model.backOver(i); },
+      stepOut: function (i) { return model.stepOut(i); },
+      backOut: function (i) { return model.backOut(i); },
+      error: function (i) { return errorAt >= 0 ? errorAt : i; }
+    };
+
+    function run(action) {
+      if (action === "play") return togglePlay();
+      stop();
+      if (ACTIONS[action] && model.size > 0) go(ACTIONS[action](state.at));
+    }
+
+    function togglePlay() {
+      if (state.timer) return stop();
+      if (state.at >= model.size - 1) go(0);
+      $("play").textContent = "⏸";
+      state.timer = setInterval(function () {
+        if (state.at >= model.size - 1) return stop();
+        go(state.at + 1);
+      }, 120);
+    }
+
+    function stop() {
+      if (!state.timer) return;
+      clearInterval(state.timer);
+      state.timer = null;
+      $("play").textContent = "▶";
+    }
+
+    var KEYS = {
+      ArrowRight: "next", l: "next", ArrowLeft: "prev", h: "prev",
+      ArrowDown: "stepOver", n: "stepOver", ArrowUp: "backOver", N: "backOver",
+      o: "stepOut", O: "backOut", Home: "first", End: "last", e: "error", E: "error", " ": "play"
+    };
+
+    document.addEventListener("keydown", function (ev) {
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if ($("help").open) return;
+      if (ev.target.tagName === "INPUT" && ev.target.type !== "range") return; // typing in the find box
+      if (ev.key === "/") { $("find-input").focus(); ev.preventDefault(); return; }
+      if (ev.key === "?") { $("help").showModal(); ev.preventDefault(); return; }
+      var action = KEYS[ev.key];
+      if (!action) return;
+      if (ev.target === $("slider") && /^Arrow|^Home$|^End$/.test(ev.key)) return; // the slider moves itself
+      ev.preventDefault();
+      run(action);
+    });
+
+    document.querySelectorAll("[data-action]").forEach(function (b) {
+      b.addEventListener("click", function () { run(b.dataset.action); });
+    });
+
+    $("slider").addEventListener("input", function (ev) { stop(); go(Number(ev.target.value)); });
+    $("help-button").addEventListener("click", function () { $("help").showModal(); });
+    window.addEventListener("resize", drawTimeline);
+    // Links to "#<step>" in the same page (replaceState never fires this).
+    window.addEventListener("hashchange", function () {
+      var step = Number(location.hash.slice(1));
+      if (step >= 1) { stop(); go(step - 1); }
+    });
+
+    function startAt() {
+      var hash = Number(location.hash.slice(1));
+      if (hash >= 1) return hash - 1;
+      return errorAt >= 0 ? errorAt : 0;
+    }
+
+    // --- start ----------------------------------------------------------------
+
+    renderMeta();
+    renderTabs();
+    renderError();
+    $("slider").max = Math.max(0, model.size - 1);
+    if (model.size === 0) {
+      $("code").appendChild(el("p", { class: "missing" }, "Nothing was recorded: no step ran in the recorded files."));
+      $("position").textContent = "0 steps";
+    } else {
+      go(startAt());
+    }
+  }
+})();
+
+</script>
+</body>
+</html>
