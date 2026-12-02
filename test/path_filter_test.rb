@@ -31,6 +31,7 @@ class PathFilterTest < Minitest::Test
   def test_skips_moviola_and_the_standard_library_even_when_included
     filter = Moviola::PathFilter.new(include: ["/"])
     refute filter.record?(File.join(Moviola::PathFilter::OWN_DIR, "moviola/recorder.rb"))
+    refute filter.record?(File.join(Moviola::PathFilter::OWN_EXE, "moviola"))
     refute filter.record?(File.join(RbConfig::CONFIG["rubylibdir"], "set.rb"))
   end
 

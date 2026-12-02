@@ -10,6 +10,7 @@ module Moviola
   # a trace full of library internals hides the code you actually care about.
   class PathFilter
     OWN_DIR = File.expand_path("..", __dir__)
+    OWN_EXE = File.expand_path("../../exe", __dir__)
 
     def initialize(include: [Dir.pwd], exclude: [])
       @include = Array(include).map { |path| directory(path) }
@@ -38,7 +39,7 @@ module Moviola
     end
 
     def default_excludes
-      dirs = [OWN_DIR, RbConfig::CONFIG["rubylibdir"], RbConfig::CONFIG["rubyarchdir"]]
+      dirs = [OWN_DIR, OWN_EXE, RbConfig::CONFIG["rubylibdir"], RbConfig::CONFIG["rubyarchdir"]]
       dirs.concat(Gem.path.map { |gem_dir| File.join(gem_dir, "gems") }) if defined?(Gem)
       dirs.compact.map { |dir| directory(dir) }
     end
